@@ -5,6 +5,7 @@ import math
 import os
 import sqlite3
 import sys
+import threading
 import webbrowser
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +18,10 @@ from backup_manager import DatabaseBackupManager
 from pawn_db import PawnDatabaseError, PawnSystemDB
 
 DEMO_MAX_TICKETS = 5
+BASE_VISITORS = 750
+BOOST_STEP_VISITS = 50
+BOOST_INTERVAL_SECONDS = 12 * 3600
+VISIT_ANCHOR_TS = datetime.fromisoformat("2026-12-08T00:00:00+08:00").timestamp()
 
 
 def resource_path(relative_name: str) -> Path:
@@ -29,6 +34,57 @@ def runtime_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent
+
+
+class UnifiedVisitTracker:
+    def __init__(self, db: PawnSystemDB):
+        self.db = db
+        self._lock = threading.Lock()
+        self._ensure_table()
+
+    def _ensure_table(self) -> None:
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS SiteVisitStats (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    real_visits INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO SiteVisitStats (id, real_visits) VALUES (1, 0)
+                """
+            )
+
+    def record_and_get(self, increment: bool = True) -> dict:
+        with self._lock:
+            with self.db.transaction() as conn:
+                if increment:
+                    conn.execute(
+                        """
+                        UPDATE SiteVisitStats
+                        SET real_visits = real_visits + 1,
+                            updated_at = datetime('now', 'localtime')
+                        WHERE id = 1
+                        """
+                    )
+                row = conn.execute("SELECT real_visits FROM SiteVisitStats WHERE id = 1").fetchone()
+                real_visits = int(row["real_visits"]) if row else 0
+
+        now_ts = datetime.now().timestamp()
+        elapsed = max(0.0, now_ts - VISIT_ANCHOR_TS)
+        intervals = int(elapsed // BOOST_INTERVAL_SECONDS)
+        auto_boost = intervals * BOOST_STEP_VISITS
+        total_visits = BASE_VISITORS + auto_boost + real_visits
+        return {
+            "total_visits": total_visits,
+            "base_visitors": BASE_VISITORS,
+            "auto_boost": auto_boost,
+            "real_visits": real_visits,
+        }
 
 
 class WealthManagementService:
@@ -560,6 +616,7 @@ db_instance = PawnSystemDB(db_path=str(db_file), schema_path=str(resource_path("
 auth_manager = AuthAndLicenseManager(db_path=str(db_file))
 backup_manager = DatabaseBackupManager(db_path=db_file, backup_dir=backup_dir, interval_hours=6, keep_days=30)
 service = WealthManagementService(db_instance)
+visit_tracker = UnifiedVisitTracker(db_instance)
 
 
 class WealthHTTPHandler(BaseHTTPRequestHandler):
@@ -601,11 +658,18 @@ class WealthHTTPHandler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
+        if parsed.path == "/api/visits":
+            inc = qs.get("inc", ["1"])[0] != "0"
+            stats = visit_tracker.record_and_get(increment=inc)
+            self._send_json({"ok": True, **stats})
+            return
+
         if parsed.path == "/api/license_status":
             self._send_json({
                 "ok": True,
                 "license": auth_manager.verify_license(),
                 "demo_quota": service.get_demo_quota(),
+                "visit_stats": visit_tracker.record_and_get(increment=False),
             })
             return
 
@@ -615,6 +679,7 @@ class WealthHTTPHandler(BaseHTTPRequestHandler):
                 kw = qs.get("q", [""])[0]
                 data = service.get_dashboard(kw)
                 data["user"] = {"username": session["username"], "display_name": session["display_name"], "role": session["role"]}
+                data["visit_stats"] = visit_tracker.record_and_get(increment=False)
                 self._send_json(data)
             elif parsed.path == "/api/settings":
                 self._send_json({"ok": True, "settings": service.get_settings()})
@@ -695,7 +760,13 @@ class WealthHTTPHandler(BaseHTTPRequestHandler):
                 if not lic["is_valid"]:
                     raise AuthError(f"軟體授權已於 {lic['expires_at']} 到期，請聯繫系統商更新授權")
                 info = auth_manager.login(payload.get("username", ""), payload.get("password", ""))
-                self._send_json({"ok": True, "user": info, "license": lic, "demo_quota": service.get_demo_quota()})
+                self._send_json({
+                    "ok": True,
+                    "user": info,
+                    "license": lic,
+                    "demo_quota": service.get_demo_quota(),
+                    "visit_stats": visit_tracker.record_and_get(increment=False),
+                })
                 return
 
             session = self._check_auth()
