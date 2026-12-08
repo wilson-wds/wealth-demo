@@ -24,9 +24,18 @@
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
-    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
     .role-tag {
       background: rgba(255,255,255,0.18); padding: 3px 9px; border-radius: 12px; font-weight: bold;
+    }
+    .visit-pill {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
     }
     .container { max-width: 1240px; margin: 20px auto; padding: 0 20px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -123,7 +132,7 @@
       #printArea { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; }
       .no-print { display: none !important; }
     }
-  
+
     /* === 手機版自適應 RWD 樣式（自動偵測螢幕寬度切換） === */
     @media (max-width: 768px) {
       header {
@@ -310,18 +319,19 @@
   <header>
     <h1 id="headerBrandTitle">民間財富管理與質押融資系統</h1>
     <div class="user-bar">
+      <span class="visit-pill" id="visitorCountBadge">累積拜訪：750 人</span>
       <span>操作人員：<strong id="currentUserName">-</strong></span>
       <span class="role-tag" id="currentUserRole">-</span>
       <button class="secondary small" onclick="doLogout()">登出</button>
     </div>
   </header>
+
   <div id="demoNoticeBar" style="background:#fff3cd; color:#664d03; border-bottom:1px solid #ffecb5; padding:8px 24px; font-size:13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
     <div>
       <strong>【客戶體驗版模式】</strong> 本試用環境最多可建立 <strong>5 筆</strong> 融資合約（目前進度：<span id="demoQuotaText">0 / 5 筆</span>），請勿輸入真實客戶個資。
     </div>
     <button class="secondary small boss-only" onclick="resetDemoEnvironment()">清空重設體驗資料（主管）</button>
   </div>
-
 
   <div class="container">
     <div class="tabs">
@@ -682,8 +692,10 @@
       const data = await res.json();
       if (data.ok && data.license) {
         const l = data.license;
+        const used = data.demo_quota ? data.demo_quota.used_tickets : 0;
+        const maxT = data.demo_quota ? data.demo_quota.max_tickets : 5;
         document.getElementById("licenseBanner").textContent =
-          `版本：客戶體驗版（最多 5 筆合約，已用 ${data.demo_quota ? data.demo_quota.used_tickets : 0}/5 筆）｜有效期限：${l.expires_at}`;
+          `版本：客戶體驗版（最多 ${maxT} 筆合約，已用 ${used}/${maxT} 筆）｜有效期限：${l.expires_at}`;
       }
     }
 
@@ -996,11 +1008,11 @@
             <span>${s.shop_name} — ${copyTitle}</span>
             <span>合約編號：${t.ticket_no}</span>
           </div>
-          <div><strong>客戶姓名：</strong>${t.customer_name}（證號：${t.national_id}）　<strong>電話：</strong>${t.phone}</div>
+          <div><strong>客戶姓名：</strong>${t.customer_name}（證號：${t.national_id}） <strong>電話：</strong>${t.phone}</div>
           <div><strong>通訊地址：</strong>${t.household_address || "未填寫"}</div>
           <div><strong>質押擔保品：</strong>${itemsText || "-"}</div>
           <div><strong>核貸金額：</strong>$${t.principal_amount.toLocaleString()} 元（月費率 ${(t.interest_rate*100).toFixed(1)}%，管理費 ${(t.storage_fee_rate*100).toFixed(1)}%）</div>
-          <div><strong>動撥日期：</strong>${t.pawn_date}　<strong>合約到期日：</strong>${t.due_date}（合約期數 ${s.min_pawn_months} 個月）</div>
+          <div><strong>動撥日期：</strong>${t.pawn_date} <strong>合約到期日：</strong>${t.due_date}（合約期數 ${s.min_pawn_months} 個月）</div>
           <div class="stamp-row">
             <span>立約人簽章／確認：_______________</span>
             <span>經辦專員：${t.created_by}</span>
@@ -1078,7 +1090,7 @@
       currentCustomerObj = c;
       document.getElementById("custDetailInfo").innerHTML = `
         <div><strong>姓名：</strong>${c.name}（證號：${c.national_id}）</div>
-        <div><strong>電話：</strong>${c.phone}　<strong>備用電話：</strong>${c.secondary_phone || "無"}</div>
+        <div><strong>電話：</strong>${c.phone} <strong>備用電話：</strong>${c.secondary_phone || "無"}</div>
         <div><strong>地址：</strong>${c.household_address || "未填寫"}</div>
       `;
       document.getElementById("cdRiskLevel").value = c.risk_level || "NORMAL";
@@ -1258,6 +1270,38 @@
       alert("體驗環境已重設完成！");
       loadDashboard();
     }
+
+    // === 網頁拜訪人數顯示（預設 750，每 12 小時自動 +50） ===
+    const BASE_VISITORS = 750;
+    const BOOST_STEP_VISITS = 50;
+    const BOOST_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 小時
+    const VISIT_ANCHOR_MS = new Date("2026-12-08T00:00:00+08:00").getTime();
+
+    function getCurrentVisitorCount() {
+      const nowMs = Date.now();
+      const elapsedMs = Math.max(0, nowMs - VISIT_ANCHOR_MS);
+      const intervalsPassed = Math.floor(elapsedMs / BOOST_INTERVAL_MS);
+      const autoBoost = intervalsPassed * BOOST_STEP_VISITS;
+
+      let realVisits = Number(localStorage.getItem("wealth_real_visits") || "0");
+      if (!sessionStorage.getItem("wealth_counted_session")) {
+        realVisits += 1;
+        localStorage.setItem("wealth_real_visits", String(realVisits));
+        sessionStorage.setItem("wealth_counted_session", "1");
+      }
+
+      return BASE_VISITORS + autoBoost + realVisits;
+    }
+
+    function renderVisitorBadge() {
+      const el = document.getElementById("visitorCountBadge");
+      if (!el) return;
+      const total = getCurrentVisitorCount();
+      el.textContent = `累積拜訪：${total.toLocaleString()} 人`;
+    }
+
+    renderVisitorBadge();
+    setInterval(renderVisitorBadge, 60 * 1000);
 
     checkLicenseBanner();
     if (authToken) {
