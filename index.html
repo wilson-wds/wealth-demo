@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>民間財富管理與質押融資系統</title>
+  <style>
+    :root {
+      --primary: #7a1c24;
+      --primary-dark: #581117;
+      --bg: #f6f5f4;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d8dee4;
+      --danger: #cf222e;
+      --warning: #bf8700;
+      --success: #1a7f37;
+    }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .role-tag {
+      background: rgba(255,255,255,0.18); padding: 3px 9px; border-radius: 12px; font-weight: bold;
+    }
+    .container { max-width: 1240px; margin: 20px auto; padding: 0 20px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #fff; color: var(--primary); border: 1px solid var(--primary);
+      padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--primary);
+      border-radius: 6px; padding: 16px 20px;
+    }
+    .stat-card .label { font-size: 13px; color: var(--muted); }
+    .stat-card .value { font-size: 24px; font-weight: bold; margin-top: 6px; color: var(--primary); }
+    .toolbar {
+      display: flex; gap: 10px; margin-bottom: 16px; background: var(--card);
+      padding: 14px; border-radius: 6px; border: 1px solid var(--border); flex-wrap: wrap; align-items: center;
+    }
+    .panel-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 22px; margin-bottom: 18px;
+    }
+    input, select, textarea {
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px;
+      font-family: "Microsoft JhengHei", sans-serif;
+    }
+    textarea { resize: vertical; min-height: 72px; }
+    .toolbar input.grow { flex: 1; min-width: 200px; }
+    button {
+      background: var(--primary); color: #fff; border: none; border-radius: 4px;
+      padding: 8px 14px; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+    }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    th { background: #f0ecec; color: var(--primary-dark); }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .badge-DANGER, .badge-BLACKLIST, .badge-DISBURSE { background: #ffebe9; color: var(--danger); }
+    .badge-WARNING, .badge-WATCH, .badge-PARTIAL_PAY { background: #fff8c5; color: var(--warning); }
+    .badge-NORMAL, .badge-INTEREST, .badge-REDEEM { background: #dafbe1; color: var(--success); }
+    .badge-NONE { background: #eaeef2; color: #57606a; }
+    .cash-pos { color: var(--success); font-weight: bold; }
+    .cash-neg { color: var(--danger); font-weight: bold; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal {
+      background: #fff; width: 720px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+      border-radius: 8px; border-top: 6px solid var(--primary); padding: 22px;
+    }
+    .modal h2 { margin-top: 0; font-size: 18px; color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 13px; font-weight: bold; }
+    .form-group small { color: var(--muted); font-size: 12px; }
+    .preview-box {
+      background: #faf6f6; border: 1px solid #e2c6c8; border-radius: 6px;
+      padding: 14px; margin-top: 12px; line-height: 1.8; font-size: 14px;
+    }
+    .credit-box {
+      background: #fafafa; border: 1px solid var(--border); border-radius: 6px;
+      padding: 14px; margin-top: 12px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .ticket-slip {
+      border: 2px solid #222; padding: 16px; margin-bottom: 16px; background: #fff;
+    }
+    .ticket-slip-header {
+      display: flex; justify-content: space-between; border-bottom: 1px solid #222;
+      padding-bottom: 8px; margin-bottom: 10px; font-weight: bold;
+    }
+    .stamp-row {
+      display: flex; justify-content: space-between; margin-top: 14px; padding-top: 10px;
+      border-top: 1px dashed #666; font-size: 13px;
+    }
+    .login-overlay {
+      position: fixed; inset: 0; background: #2b1215; display: flex;
+      align-items: center; justify-content: center; z-index: 200;
+    }
+    .login-card {
+      background: #fff; width: 400px; max-width: 92vw; border-radius: 8px;
+      border-top: 6px solid var(--primary); padding: 26px;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <h2 style="margin:0 0 6px; color:var(--primary);">系統帳號登入</h2>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:16px;" id="licenseBanner">授權檢查中...</div>
+      <div class="form-grid" style="grid-template-columns:1fr;">
+        <div class="form-group">
+          <label>登入帳號</label>
+          <input id="loginUsername" value="admin" />
+        </div>
+        <div class="form-group">
+          <label>登入密碼</label>
+          <input type="password" id="loginPassword" value="1234" onkeydown="if(event.key==='Enter') doLogin()" />
+        </div>
+      </div>
+      <div style="margin-top:18px; display:flex; justify-content:flex-end;">
+        <button onclick="doLogin()" style="width:100%; padding:10px;">登入系統</button>
+      </div>
+      <small style="display:block; margin-top:12px; color:var(--muted);">預設主管帳號：admin / 密碼：1234（登入後可在規則與帳號管理分頁新增員工帳號）</small>
+    </div>
+  </div>
+
+  <header>
+    <h1 id="headerBrandTitle">民間財富管理與質押融資系統</h1>
+    <div class="user-bar">
+      <span>操作人員：<strong id="currentUserName">-</strong></span>
+      <span class="role-tag" id="currentUserRole">-</span>
+      <button class="secondary small" onclick="doLogout()">登出</button>
+    </div>
+  </header>
+  <div id="demoNoticeBar" style="background:#fff3cd; color:#664d03; border-bottom:1px solid #ffecb5; padding:8px 24px; font-size:13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    <div>
+      <strong>【客戶體驗版模式】</strong> 本試用環境最多可建立 <strong>5 筆</strong> 融資合約（目前進度：<span id="demoQuotaText">0 / 5 筆</span>），請勿輸入真實客戶個資。
+    </div>
+    <button class="secondary small boss-only" onclick="resetDemoEnvironment()">清空重設體驗資料（主管）</button>
+  </div>
+
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabTickets" onclick="switchTab('tickets')">執行中融資合約</button>
+      <button class="tab-btn" id="tabCustomers" onclick="switchTab('customers')">客戶徵信與名冊</button>
+      <button class="tab-btn" id="tabTransactions" onclick="switchTab('transactions')">交易流水與現金流</button>
+      <button class="tab-btn" id="tabSettings" onclick="switchTab('settings')">規則與帳號管理</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">執行中授信總本金</div><div class="value" id="statPrincipal">$0</div></div>
+      <div class="stat-card"><div class="label">本月實收利息與管理費</div><div class="value" id="statRevenue">$0</div></div>
+      <div class="stat-card"><div class="label">執行中融資案件數</div><div class="value" id="statCount">0 件</div></div>
+      <div class="stat-card"><div class="label">已建檔客戶總數</div><div class="value" id="statCustomers">0 位</div></div>
+    </div>
+
+    <div id="viewTickets">
+      <div class="toolbar">
+        <input class="grow" id="searchInput" placeholder="輸入合約編號、客戶姓名、身分證/統編、電話或擔保品識別碼搜尋..." onkeyup="loadDashboard()" />
+        <button class="secondary" onclick="exportLedgerCSV()">匯出帳務清冊 (CSV)</button>
+        <button class="secondary write-only" onclick="openCustomerOnlyModal()">+ 僅建立客戶檔案</button>
+        <button class="write-only" onclick="openNewTicketModal()">+ 建立融資合約並動撥</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>到期狀態</th>
+            <th>合約編號</th>
+            <th>客戶姓名 / 電話</th>
+            <th>擔保品／質押物摘要</th>
+            <th>當前本金</th>
+            <th>月費率 / 管理費</th>
+            <th>合約到期日</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="ticketTableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="viewCustomers" style="display:none;">
+      <div class="toolbar">
+        <input class="grow" id="custSearchInput" placeholder="搜尋客戶姓名、身分證/統編或電話..." onkeyup="loadCustomers()" />
+        <button class="write-only" onclick="openCustomerOnlyModal()">+ 僅建立客戶檔案（未放款）</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>徵信狀態</th>
+            <th>授信狀態</th>
+            <th>身分證 / 統編</th>
+            <th>客戶姓名</th>
+            <th>聯絡電話</th>
+            <th>通訊/戶籍地址</th>
+            <th>累積合約數</th>
+            <th>執行中本金</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="customerTableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="viewTransactions" style="display:none;">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="label">篩選區間放款支出</div><div class="value" id="txStatOutflow" style="color:var(--danger);">$0</div></div>
+        <div class="stat-card"><div class="label">篩選區間利息收入</div><div class="value" id="txStatInterest" style="color:var(--success);">$0</div></div>
+        <div class="stat-card"><div class="label">篩選區間管理費與還本</div><div class="value" id="txStatFeePrincipal">$0</div></div>
+        <div class="stat-card"><div class="label">篩選區間淨現金流</div><div class="value" id="txStatNet">$0</div></div>
+      </div>
+      <div class="toolbar">
+        <label style="font-size:13px;">起日：</label>
+        <input type="date" id="txStartDate" onchange="loadTransactions()" />
+        <label style="font-size:13px;">迄日：</label>
+        <input type="date" id="txEndDate" onchange="loadTransactions()" />
+        <select id="txTypeFilter" onchange="loadTransactions()">
+          <option value="ALL">全部交易類型</option>
+          <option value="DISBURSE">動撥放款（支出）</option>
+          <option value="INTEREST">繳息展期</option>
+          <option value="PARTIAL_PAY">部分還本</option>
+          <option value="REDEEM">全額清償</option>
+        </select>
+        <input class="grow" id="txSearchInput" placeholder="搜尋流水號、合約編號、客戶姓名..." onkeyup="loadTransactions()" />
+        <button class="secondary" onclick="setTodayTransactionFilter()">只看今日</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>交易日期</th>
+            <th>交易流水號</th>
+            <th>合約編號 / 客戶</th>
+            <th>交易類型</th>
+            <th>利息</th>
+            <th>管理費</th>
+            <th>本金變動</th>
+            <th>現金流</th>
+            <th>經辦 / 備註</th>
+          </tr>
+        </thead>
+        <tbody id="txTableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="viewSettings" style="display:none;">
+      <div class="panel-card">
+        <h2 style="margin-top:0; color:var(--primary); font-size:18px;">營運單位與計息規則參數設定</h2>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>系統 / 機構顯示名稱</label>
+            <input id="setShopName" />
+          </div>
+          <div class="form-group">
+            <label>月利率 / 資金費率上限 (%)</label>
+            <input type="number" step="0.1" id="setMaxRate" />
+          </div>
+          <div class="form-group">
+            <label>首期帳務管理 / 保管費率上限 (%)</label>
+            <input type="number" step="0.1" id="setMaxStorage" />
+          </div>
+          <div class="form-group">
+            <label>足月後免計息寬限天數 (天)</label>
+            <input type="number" id="setGraceDays" />
+          </div>
+          <div class="form-group">
+            <label>半期 (0.5 個月) 進位門檻天數 (天)</label>
+            <input type="number" id="setHalfDays" />
+          </div>
+          <div class="form-group">
+            <label>新合約預設周期 (月)</label>
+            <input type="number" id="setMinMonths" />
+          </div>
+          <div class="form-group">
+            <label>到期後逾期寬限天數 (天)</label>
+            <input type="number" id="setForfeitDays" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="boss-only" onclick="saveSettings()">儲存規則設定（僅主管）</button>
+        </div>
+      </div>
+
+      <div class="panel-card boss-only" id="userManagementPanel">
+        <h2 style="margin-top:0; color:var(--primary); font-size:18px;">多使用者帳號與權限管理（僅主管）</h2>
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="form-group"><label>登入帳號 *</label><input id="newUsername" placeholder="例：staff01" /></div>
+          <div class="form-group"><label>顯示姓名 *</label><input id="newDisplayName" placeholder="例：陳專員" /></div>
+          <div class="form-group"><label>初始密碼 *</label><input type="password" id="newPassword" placeholder="至少 4 碼" /></div>
+          <div class="form-group">
+            <label>角色權限</label>
+            <select id="newUserRole">
+              <option value="STAFF">理財專員（可建客/開約/結算）</option>
+              <option value="ACCOUNTANT">會計查帳（僅可查帳/匯出）</option>
+              <option value="BOSS">主管（完整權限）</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:16px; text-align:right;">
+          <button onclick="createUserAccount()">+ 新增使用者帳號</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>帳號</th><th>姓名</th><th>角色</th><th>狀態</th><th>最近登入</th><th>操作</th></tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel-card boss-only" id="backupManagementPanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0; color:var(--primary); font-size:18px;">資料庫備份管理（僅主管）</h2>
+            <small style="color:var(--muted);">系統每 6 小時自動建立一次安全快照備份，並保留最近 30 天備份檔（存放於主機 backups 目錄）</small>
+          </div>
+          <button onclick="runManualBackup()">立即一鍵備份</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>備份檔案名稱</th><th>檔案大小</th><th>建立時間</th></tr>
+          </thead>
+          <tbody id="backupTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="customerOnlyModal">
+    <div class="modal">
+      <h2>建立客戶徵信檔案（未動撥放款）</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>身分證字號 / 統一編號 *</label><input id="coNationalId" /></div>
+        <div class="form-group"><label>客戶姓名 / 公司名稱 *</label><input id="coName" /></div>
+        <div class="form-group"><label>主要聯絡電話 *</label><input id="coPhone" /></div>
+        <div class="form-group"><label>備用 / 緊急聯絡電話</label><input id="coSecondaryPhone" /></div>
+        <div class="form-group full"><label>戶籍 / 通訊地址</label><input id="coAddress" /></div>
+        <div class="form-group">
+          <label>初始徵信評級</label>
+          <select id="coRiskLevel">
+            <option value="NORMAL">正常</option>
+            <option value="WATCH">觀察</option>
+            <option value="BLACKLIST">黑名單（禁止動撥）</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>徵信與資產評估備註</label>
+          <textarea id="coCreditNotes"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModals()">取消</button>
+        <button onclick="submitCustomerOnly()">儲存客戶檔案</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="newTicketModal">
+    <div class="modal">
+      <h2>建立融資合約並核准動撥</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>合約編號 *</label><input id="ntTicketNo" /></div>
+        <div class="form-group"><label>動撥日期 *</label><input type="date" id="ntPawnDate" /></div>
+        <div class="form-group"><label>客戶身分證 / 統編 *</label><input id="ntNationalId" /></div>
+        <div class="form-group"><label>客戶姓名 *</label><input id="ntName" /></div>
+        <div class="form-group"><label>聯絡電話 *</label><input id="ntPhone" /></div>
+        <div class="form-group"><label>戶籍/通訊地址</label><input id="ntAddress" /></div>
+        <div class="form-group">
+          <label>擔保品 / 質押物類別 *</label>
+          <select id="ntCategory">
+            <option value="GOLD">黃金貴金屬</option>
+            <option value="WATCH">名錶精品</option>
+            <option value="CAR">汽車</option>
+            <option value="MOTORCYCLE">機車</option>
+            <option value="JEWELRY">鑽石珠寶</option>
+            <option value="3C">3C設備</option>
+            <option value="OTHER">其他有價物 / 債權憑證</option>
+          </select>
+        </div>
+        <div class="form-group"><label>擔保品名稱 *</label><input id="ntItemName" /></div>
+        <div class="form-group"><label>車牌 / 序號 / 憑證編號</label><input id="ntIdentifier" /></div>
+        <div class="form-group"><label>規格 / 估值 / 保管位置</label><input id="ntSpec" /></div>
+        <div class="form-group"><label>核貸動撥本金 (元) *</label><input type="number" id="ntPrincipal" value="30000" /></div>
+        <div class="form-group"><label id="ntRateLabel">月費率 (%)</label><input type="number" step="0.1" id="ntRate" value="2.5" /></div>
+        <div class="form-group"><label id="ntStorageLabel">管理/保管費率 (%)</label><input type="number" step="0.1" id="ntStorage" value="5.0" /></div>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModals()">取消</button>
+        <button onclick="submitNewTicket()">確認核准動撥</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settleModal">
+    <div class="modal">
+      <h2>帳務結算作業：<span id="stTicketTitle"></span></h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>結算基準日期</label>
+          <input type="date" id="stDate" onchange="refreshPreview()" />
+        </div>
+        <div class="form-group">
+          <label>辦理項目</label>
+          <select id="stAction" onchange="togglePartialInput(); refreshPreview();">
+            <option value="EXTEND">繳息並合約展期</option>
+            <option value="PARTIAL">部分償還本金（降息）</option>
+            <option value="REDEEM">全額清償並返還擔保品</option>
+          </select>
+        </div>
+        <div class="form-group full" id="partialPayGroup" style="display:none;">
+          <label>本次償還本金金額 (元)</label>
+          <input type="number" id="stPartialPay" value="5000" oninput="refreshPreview()" />
+        </div>
+      </div>
+      <div class="preview-box" id="previewBox">試算載入中...</div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModals()">取消</button>
+        <button class="write-only" onclick="confirmSettle()">確認收款並入帳</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="customerDetailModal">
+    <div class="modal">
+      <h2>客戶檔案、徵信設定與往來紀錄</h2>
+      <div class="preview-box" id="custDetailInfo"></div>
+      <div class="credit-box write-only">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>徵信狀態調整</label>
+            <select id="cdRiskLevel">
+              <option value="NORMAL">正常</option>
+              <option value="WATCH">觀察</option>
+              <option value="BLACKLIST">黑名單（禁止動撥）</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end; flex-direction:row; align-items:flex-end; gap:8px;">
+            <button class="secondary" onclick="openTicketFromCustomer()">為此客戶建立合約</button>
+            <button onclick="saveCustomerCredit()">儲存徵信狀態</button>
+          </div>
+          <div class="form-group full">
+            <label>徵信備註</label>
+            <textarea id="cdCreditNotes"></textarea>
+          </div>
+        </div>
+      </div>
+      <h3 style="margin:16px 0 8px; font-size:15px;">融資合約往來紀錄</h3>
+      <table>
+        <thead>
+          <tr><th>合約編號</th><th>動撥日</th><th>到期日</th><th>當前本金</th><th>狀態</th></tr>
+        </thead>
+        <tbody id="custTicketsBody"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModals()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="printModal">
+    <div class="modal" style="width:780px;">
+      <div id="printArea"></div>
+      <div class="modal-actions no-print">
+        <button class="secondary" onclick="closeModals()">關閉</button>
+        <button onclick="window.print()">列印憑證 / 存成 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let authToken = sessionStorage.getItem("wealth_token") || "";
+    let currentUser = null;
+    let currentSettleTicketNo = "";
+    let currentSettleVersion = 1;
+    let currentCustomerObj = null;
+    let cachedSettings = null;
+
+    function apiFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+      return fetch(url, Object.assign({}, options, { headers }));
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function applyRolePermissions(role) {
+      const canWrite = (role === "BOSS" || role === "STAFF");
+      const isBoss = (role === "BOSS");
+      document.querySelectorAll(".write-only").forEach(el => {
+        el.style.display = canWrite ? "" : "none";
+      });
+      document.querySelectorAll(".boss-only").forEach(el => {
+        el.style.display = isBoss ? "" : "none";
+      });
+    }
+
+    async function checkLicenseBanner() {
+      const res = await fetch("/api/license_status");
+      const data = await res.json();
+      if (data.ok && data.license) {
+        const l = data.license;
+        document.getElementById("licenseBanner").textContent =
+          `版本：客戶體驗版（最多 5 筆合約，已用 ${data.demo_quota ? data.demo_quota.used_tickets : 0}/5 筆）｜有效期限：${l.expires_at}`;
+      }
+    }
+
+    async function doLogin() {
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert("登入失敗：" + data.error);
+        return;
+      }
+      authToken = data.user.token;
+      sessionStorage.setItem("wealth_token", authToken);
+      currentUser = data.user;
+      document.getElementById("loginOverlay").style.display = "none";
+      document.getElementById("currentUserName").textContent = currentUser.display_name;
+      const roleText = { BOSS: "主管", STAFF: "理財專員", ACCOUNTANT: "會計查帳" }[currentUser.role] || currentUser.role;
+      document.getElementById("currentUserRole").textContent = roleText;
+      applyRolePermissions(currentUser.role);
+      loadDashboard();
+    }
+
+    async function doLogout() {
+      await apiFetch("/api/logout", { method: "POST" });
+      authToken = "";
+      currentUser = null;
+      sessionStorage.removeItem("wealth_token");
+      document.getElementById("loginOverlay").style.display = "flex";
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabTickets").classList.toggle("active", tab === "tickets");
+      document.getElementById("tabCustomers").classList.toggle("active", tab === "customers");
+      document.getElementById("tabTransactions").classList.toggle("active", tab === "transactions");
+      document.getElementById("tabSettings").classList.toggle("active", tab === "settings");
+
+      document.getElementById("viewTickets").style.display = tab === "tickets" ? "block" : "none";
+      document.getElementById("viewCustomers").style.display = tab === "customers" ? "block" : "none";
+      document.getElementById("viewTransactions").style.display = tab === "transactions" ? "block" : "none";
+      document.getElementById("viewSettings").style.display = tab === "settings" ? "block" : "none";
+
+      if (tab === "customers") loadCustomers();
+      else if (tab === "transactions") loadTransactions();
+      else if (tab === "settings") {
+        loadSettings();
+        if (currentUser && currentUser.role === "BOSS") {
+          loadUsers();
+          loadBackups();
+        }
+      }
+      else loadDashboard();
+    }
+
+    function setTodayTransactionFilter() {
+      const t = todayISO();
+      document.getElementById("txStartDate").value = t;
+      document.getElementById("txEndDate").value = t;
+      loadTransactions();
+    }
+
+    async function loadTransactions() {
+      const params = new URLSearchParams({
+        start_date: document.getElementById("txStartDate").value || "",
+        end_date: document.getElementById("txEndDate").value || "",
+        tx_type: document.getElementById("txTypeFilter").value || "ALL",
+        q: document.getElementById("txSearchInput").value || ""
+      });
+      const res = await apiFetch(`/api/transactions?${params.toString()}`);
+      if (res.status === 401) { document.getElementById("loginOverlay").style.display = "flex"; return; }
+      const data = await res.json();
+      if (!data.ok) return;
+
+      const s = data.summary;
+      document.getElementById("txStatOutflow").textContent = `-$${s.disburse_outflow.toLocaleString()}`;
+      document.getElementById("txStatInterest").textContent = `+$${s.interest_income.toLocaleString()}`;
+      document.getElementById("txStatFeePrincipal").textContent = `$${(s.storage_income + s.principal_inflow).toLocaleString()}`;
+      const netEl = document.getElementById("txStatNet");
+      netEl.textContent = `${s.net_cash_flow >= 0 ? "+" : "-"}$${Math.abs(s.net_cash_flow).toLocaleString()}`;
+      netEl.style.color = s.net_cash_flow >= 0 ? "var(--success)" : "var(--danger)";
+
+      const typeMap = {
+        DISBURSE: "動撥放款",
+        INTEREST: "繳息展期",
+        PARTIAL_PAY: "部分還本",
+        REDEEM: "全額清償",
+        FORFEIT_SALE: "擔保處分"
+      };
+
+      const tbody = document.getElementById("txTableBody");
+      tbody.innerHTML = "";
+      (data.transactions || []).forEach(trRow => {
+        const cf = trRow.cash_flow;
+        const cfText = `${cf >= 0 ? "+" : "-"}$${Math.abs(cf).toLocaleString()}`;
+        const cfClass = cf >= 0 ? "cash-pos" : "cash-neg";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${trRow.tx_date}</td>
+          <td><small>${trRow.tx_no}</small></td>
+          <td><strong>${trRow.ticket_no}</strong> / ${trRow.customer_name}</td>
+          <td><span class="badge badge-${trRow.tx_type}">${typeMap[trRow.tx_type] || trRow.tx_type}</span></td>
+          <td>$${trRow.interest_amount.toLocaleString()}</td>
+          <td>$${trRow.storage_amount.toLocaleString()}</td>
+          <td>${trRow.principal_delta >= 0 ? "+" : "-"}$${Math.abs(trRow.principal_delta).toLocaleString()}</td>
+          <td class="${cfClass}">${cfText}</td>
+          <td><small>${trRow.operator_name}：${trRow.note || "-"}</small></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportLedgerCSV() {
+      window.location.href = `/api/export/ledger_csv?token=${encodeURIComponent(authToken)}`;
+    }
+
+    async function loadDashboard() {
+      const q = document.getElementById("searchInput").value;
+      const res = await apiFetch(`/api/dashboard?q=${encodeURIComponent(q)}`);
+      if (res.status === 401) {
+        document.getElementById("loginOverlay").style.display = "flex";
+        return;
+      }
+      const data = await res.json();
+      if (data.user) {
+        currentUser = data.user;
+        document.getElementById("currentUserName").textContent = currentUser.display_name;
+        const roleText = { BOSS: "主管", STAFF: "理財專員", ACCOUNTANT: "會計查帳" }[currentUser.role] || currentUser.role;
+        document.getElementById("currentUserRole").textContent = roleText;
+        applyRolePermissions(currentUser.role);
+      }
+
+      if (data.demo_quota) {
+        const dq = data.demo_quota;
+        document.getElementById("demoQuotaText").textContent = `${dq.used_tickets} / ${dq.max_tickets} 筆（剩餘 ${dq.remaining_tickets} 筆）`;
+      }
+      cachedSettings = data.settings;
+      if (cachedSettings && cachedSettings.shop_name) {
+        document.getElementById("headerBrandTitle").textContent = cachedSettings.shop_name;
+        document.title = cachedSettings.shop_name;
+      }
+
+      document.getElementById("statPrincipal").textContent = `$${data.stats.active_principal.toLocaleString()}`;
+      document.getElementById("statRevenue").textContent = `$${data.stats.month_revenue.toLocaleString()}`;
+      document.getElementById("statCount").textContent = `${data.stats.active_count} 件`;
+      document.getElementById("statCustomers").textContent = `${data.stats.customer_count} 位`;
+
+      const tbody = document.getElementById("ticketTableBody");
+      tbody.innerHTML = "";
+      data.tickets.forEach(t => {
+        const badgeText = t.alert_level === "DANGER"
+          ? `逾期 ${Math.abs(t.days_to_due)} 天`
+          : (t.alert_level === "WARNING" ? `${t.days_to_due} 天後到期` : "履約正常");
+        const settleBtn = (currentUser && (currentUser.role === "BOSS" || currentUser.role === "STAFF"))
+          ? `<button onclick="openSettleModal('${t.ticket_no}')">繳息 / 清償</button>`
+          : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge badge-${t.alert_level}">${badgeText}</span></td>
+          <td><strong>${t.ticket_no}</strong> <small style="color:#888;">(v${t.version})</small></td>
+          <td>${t.customer_name}<br><small style="color:#666">${t.phone}</small></td>
+          <td>${t.items_summary || "-"}</td>
+          <td><strong>$${t.current_principal.toLocaleString()}</strong></td>
+          <td>${(t.interest_rate * 100).toFixed(1)}% / ${(t.storage_fee_rate * 100).toFixed(1)}%</td>
+          <td>${t.due_date}</td>
+          <td style="white-space:nowrap;">
+            ${settleBtn}
+            <button class="secondary" onclick="openPrintModal('${t.ticket_no}')">印憑證</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadSettings() {
+      const res = await apiFetch("/api/settings");
+      const data = await res.json();
+      if (!data.ok) return;
+      const s = data.settings;
+      cachedSettings = s;
+      document.getElementById("setShopName").value = s.shop_name;
+      document.getElementById("setMaxRate").value = (s.max_monthly_interest_rate * 100).toFixed(2);
+      document.getElementById("setMaxStorage").value = (s.max_storage_fee_rate * 100).toFixed(2);
+      document.getElementById("setGraceDays").value = s.grace_days_free;
+      document.getElementById("setHalfDays").value = s.half_month_threshold_days;
+      document.getElementById("setMinMonths").value = s.min_pawn_months;
+      document.getElementById("setForfeitDays").value = s.forfeit_grace_days;
+    }
+
+    async function saveSettings() {
+      const payload = {
+        shop_name: document.getElementById("setShopName").value.trim(),
+        max_monthly_interest_rate: document.getElementById("setMaxRate").value,
+        max_storage_fee_rate: document.getElementById("setMaxStorage").value,
+        grace_days_free: document.getElementById("setGraceDays").value,
+        half_month_threshold_days: document.getElementById("setHalfDays").value,
+        min_pawn_months: document.getElementById("setMinMonths").value,
+        forfeit_grace_days: document.getElementById("setForfeitDays").value
+      };
+      const res = await apiFetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("儲存規則失敗：" + result.error); return; }
+      alert("計息與營運規則已更新！");
+      loadDashboard();
+    }
+
+    async function loadUsers() {
+      const res = await apiFetch("/api/users");
+      const data = await res.json();
+      if (!data.ok) return;
+      const roleMap = { BOSS: "主管", STAFF: "理財專員", ACCOUNTANT: "會計查帳" };
+      const tbody = document.getElementById("userTableBody");
+      tbody.innerHTML = "";
+      (data.users || []).forEach(u => {
+        const activeBadge = u.is_active === 1
+          ? `<span class="badge badge-NORMAL">啟用中</span>`
+          : `<span class="badge badge-BLACKLIST">已停用</span>`;
+        const btnText = u.is_active === 1 ? "停用" : "啟用";
+        const nextVal = u.is_active === 1 ? 0 : 1;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${u.username}</strong></td>
+          <td>${u.display_name}</td>
+          <td>${roleMap[u.role] || u.role}</td>
+          <td>${activeBadge}</td>
+          <td><small>${u.last_login_at || "尚未登入"}</small></td>
+          <td><button class="secondary small" onclick="toggleUser(${u.user_id}, ${nextVal})">${btnText}</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function createUserAccount() {
+      const payload = {
+        username: document.getElementById("newUsername").value.trim(),
+        display_name: document.getElementById("newDisplayName").value.trim(),
+        password: document.getElementById("newPassword").value,
+        role: document.getElementById("newUserRole").value
+      };
+      const res = await apiFetch("/api/users/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("新增帳號失敗：" + result.error); return; }
+      alert("帳號已建立！");
+      document.getElementById("newUsername").value = "";
+      document.getElementById("newDisplayName").value = "";
+      document.getElementById("newPassword").value = "";
+      loadUsers();
+    }
+
+    async function toggleUser(userId, isActive) {
+      const res = await apiFetch("/api/users/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, is_active: isActive })
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("更新失敗：" + result.error); return; }
+      loadUsers();
+    }
+
+    async function loadBackups() {
+      const res = await apiFetch("/api/backups");
+      const data = await res.json();
+      if (!data.ok) return;
+      const tbody = document.getElementById("backupTableBody");
+      tbody.innerHTML = "";
+      (data.backups || []).forEach(b => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${b.filename}</strong></td>
+          <td>${b.size_kb} KB</td>
+          <td>${b.modified_at}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function runManualBackup() {
+      const res = await apiFetch("/api/backups/run", { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) { alert("備份失敗：" + data.error); return; }
+      alert("備份完成！檔案：" + data.backup.filename);
+      loadBackups();
+    }
+
+    async function openPrintModal(ticketNo) {
+      const res = await apiFetch(`/api/ticket_print?ticket_no=${encodeURIComponent(ticketNo)}`);
+      const data = await res.json();
+      if (!data.ok) { alert("載入憑證失敗：" + data.error); return; }
+      const s = data.settings;
+      const t = data.ticket;
+      const itemsText = (data.items || [])
+        .map(i => `${i.item_name}（${i.identifier_no || "-"} / ${i.spec_desc || "-"} / 保管:${i.storage_location || "-"}）`)
+        .join("；");
+
+      const makeSlip = (copyTitle) => `
+        <div class="ticket-slip">
+          <div class="ticket-slip-header">
+            <span>${s.shop_name} — ${copyTitle}</span>
+            <span>合約編號：${t.ticket_no}</span>
+          </div>
+          <div><strong>客戶姓名：</strong>${t.customer_name}（證號：${t.national_id}）　<strong>電話：</strong>${t.phone}</div>
+          <div><strong>通訊地址：</strong>${t.household_address || "未填寫"}</div>
+          <div><strong>質押擔保品：</strong>${itemsText || "-"}</div>
+          <div><strong>核貸金額：</strong>$${t.principal_amount.toLocaleString()} 元（月費率 ${(t.interest_rate*100).toFixed(1)}%，管理費 ${(t.storage_fee_rate*100).toFixed(1)}%）</div>
+          <div><strong>動撥日期：</strong>${t.pawn_date}　<strong>合約到期日：</strong>${t.due_date}（合約期數 ${s.min_pawn_months} 個月）</div>
+          <div class="stamp-row">
+            <span>立約人簽章／確認：_______________</span>
+            <span>經辦專員：${t.created_by}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("printArea").innerHTML = makeSlip("第一聯：客戶收執聯") + makeSlip("第二聯：機構存查聯");
+      document.getElementById("printModal").style.display = "flex";
+    }
+
+    async function loadCustomers() {
+      const q = document.getElementById("custSearchInput").value;
+      const res = await apiFetch(`/api/customers?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      const tbody = document.getElementById("customerTableBody");
+      tbody.innerHTML = "";
+      (data.customers || []).forEach(c => {
+        const riskLabel = c.risk_level === "BLACKLIST" ? "黑名單" : (c.risk_level === "WATCH" ? "觀察" : "正常");
+        const loanBadge = c.total_tickets === 0
+          ? `<span class="badge badge-NONE">僅建檔（未動撥）</span>`
+          : `<span class="badge badge-NORMAL">已往來 ${c.total_tickets} 件</span>`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><span class="badge badge-${c.risk_level}">${riskLabel}</span></td>
+          <td>${loanBadge}</td>
+          <td>${c.national_id}</td>
+          <td><strong>${c.name}</strong></td>
+          <td>${c.phone}</td>
+          <td>${c.household_address || "-"}</td>
+          <td>${c.total_tickets} 件</td>
+          <td><strong>$${c.active_principal.toLocaleString()}</strong></td>
+          <td><button class="secondary" onclick="openCustomerDetail(${c.customer_id})">查看 / 徵信</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openCustomerOnlyModal() {
+      ["coNationalId", "coName", "coPhone", "coSecondaryPhone", "coAddress", "coCreditNotes"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("coRiskLevel").value = "NORMAL";
+      document.getElementById("customerOnlyModal").style.display = "flex";
+    }
+
+    async function submitCustomerOnly() {
+      const payload = {
+        national_id: document.getElementById("coNationalId").value.trim(),
+        name: document.getElementById("coName").value.trim(),
+        phone: document.getElementById("coPhone").value.trim(),
+        secondary_phone: document.getElementById("coSecondaryPhone").value.trim(),
+        address: document.getElementById("coAddress").value.trim(),
+        risk_level: document.getElementById("coRiskLevel").value,
+        credit_notes: document.getElementById("coCreditNotes").value.trim()
+      };
+      const res = await apiFetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("客戶建檔失敗：" + result.error); return; }
+      alert("客戶檔案已建立（目前無放款合約）！");
+      closeModals();
+      loadDashboard();
+      if (document.getElementById("viewCustomers").style.display !== "none") loadCustomers();
+    }
+
+    async function openCustomerDetail(cid) {
+      const res = await apiFetch(`/api/customer_detail?id=${cid}`);
+      const data = await res.json();
+      if (!data.ok) { alert(data.error); return; }
+      const c = data.customer;
+      currentCustomerObj = c;
+      document.getElementById("custDetailInfo").innerHTML = `
+        <div><strong>姓名：</strong>${c.name}（證號：${c.national_id}）</div>
+        <div><strong>電話：</strong>${c.phone}　<strong>備用電話：</strong>${c.secondary_phone || "無"}</div>
+        <div><strong>地址：</strong>${c.household_address || "未填寫"}</div>
+      `;
+      document.getElementById("cdRiskLevel").value = c.risk_level || "NORMAL";
+      document.getElementById("cdCreditNotes").value = c.credit_notes || "";
+
+      const body = document.getElementById("custTicketsBody");
+      body.innerHTML = "";
+      if (data.tickets.length === 0) {
+        body.innerHTML = `<tr><td colspan="5" style="color:#666; text-align:center;">尚無融資動撥紀錄（僅建檔客戶）</td></tr>`;
+      } else {
+        data.tickets.forEach(t => {
+          const statusMap = { ACTIVE: "執行中", REDEEMED: "已清償結案", FORFEITED: "已轉擔保處分", VOID: "作廢" };
+          body.innerHTML += `
+            <tr>
+              <td>${t.ticket_no}</td>
+              <td>${t.pawn_date}</td>
+              <td>${t.due_date}</td>
+              <td>$${t.current_principal.toLocaleString()}</td>
+              <td>${statusMap[t.status] || t.status}</td>
+            </tr>
+          `;
+        });
+      }
+      document.getElementById("customerDetailModal").style.display = "flex";
+    }
+
+    function openTicketFromCustomer() {
+      if (!currentCustomerObj) return;
+      const c = currentCustomerObj;
+      closeModals();
+      openNewTicketModal();
+      document.getElementById("ntNationalId").value = c.national_id;
+      document.getElementById("ntName").value = c.name;
+      document.getElementById("ntPhone").value = c.phone;
+      document.getElementById("ntAddress").value = c.household_address || "";
+    }
+
+    async function saveCustomerCredit() {
+      if (!currentCustomerObj) return;
+      const payload = {
+        customer_id: currentCustomerObj.customer_id,
+        risk_level: document.getElementById("cdRiskLevel").value,
+        credit_notes: document.getElementById("cdCreditNotes").value
+      };
+      const res = await apiFetch("/api/customer_update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("儲存失敗：" + result.error); return; }
+      alert("徵信狀態與備註已更新！");
+      loadCustomers();
+    }
+
+    function openNewTicketModal() {
+      document.getElementById("ntTicketNo").value = "W" + Date.now().toString().slice(-8);
+      document.getElementById("ntPawnDate").value = todayISO();
+      if (cachedSettings) {
+        const maxR = (cachedSettings.max_monthly_interest_rate * 100).toFixed(1);
+        const maxS = (cachedSettings.max_storage_fee_rate * 100).toFixed(1);
+        document.getElementById("ntRateLabel").textContent = `月費率 (%) [上限 ${maxR}%]`;
+        document.getElementById("ntStorageLabel").textContent = `管理/保管費率 (%) [上限 ${maxS}%]`;
+        document.getElementById("ntRate").value = maxR;
+        document.getElementById("ntStorage").value = maxS;
+      }
+      document.getElementById("newTicketModal").style.display = "flex";
+    }
+
+    function closeModals() {
+      ["customerOnlyModal", "newTicketModal", "settleModal", "customerDetailModal", "printModal"].forEach(id => {
+        document.getElementById(id).style.display = "none";
+      });
+    }
+
+    async function submitNewTicket() {
+      try {
+        const payload = {
+          ticket_no: document.getElementById("ntTicketNo").value.trim(),
+          pawn_date: document.getElementById("ntPawnDate").value,
+          national_id: document.getElementById("ntNationalId").value.trim(),
+          name: document.getElementById("ntName").value.trim(),
+          phone: document.getElementById("ntPhone").value.trim(),
+          address: document.getElementById("ntAddress").value.trim(),
+          category: document.getElementById("ntCategory").value,
+          item_name: document.getElementById("ntItemName").value.trim(),
+          identifier_no: document.getElementById("ntIdentifier").value.trim(),
+          spec_desc: document.getElementById("ntSpec").value.trim(),
+          principal_amount: document.getElementById("ntPrincipal").value,
+          interest_rate: document.getElementById("ntRate").value,
+          storage_fee_rate: document.getElementById("ntStorage").value
+        };
+        const res = await apiFetch("/api/tickets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) { alert("建立合約失敗：" + data.error); return; }
+        closeModals();
+        loadDashboard();
+      } catch (err) {
+        alert("連線或前端發生錯誤：" + err.message);
+      }
+    }
+
+    function openSettleModal(ticketNo) {
+      currentSettleTicketNo = ticketNo;
+      document.getElementById("stTicketTitle").textContent = ticketNo;
+      document.getElementById("stDate").value = todayISO();
+      document.getElementById("stAction").value = "EXTEND";
+      togglePartialInput();
+      document.getElementById("settleModal").style.display = "flex";
+      refreshPreview();
+    }
+
+    function togglePartialInput() {
+      const action = document.getElementById("stAction").value;
+      document.getElementById("partialPayGroup").style.display = action === "PARTIAL" ? "flex" : "none";
+    }
+
+    async function refreshPreview() {
+      const payload = {
+        ticket_no: currentSettleTicketNo,
+        settle_date: document.getElementById("stDate").value,
+        action: document.getElementById("stAction").value,
+        partial_pay: document.getElementById("stPartialPay").value || 0
+      };
+      const res = await apiFetch("/api/settle/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      const box = document.getElementById("previewBox");
+      if (!result.ok) {
+        box.innerHTML = `<span style="color:#cf222e;">${result.error}</span>`;
+        return;
+      }
+      const d = result.data;
+      currentSettleVersion = d.version;
+      box.innerHTML = `
+        <div>• 當前剩餘本金：<strong>$${d.current_principal.toLocaleString()}</strong></div>
+        <div>• 系統計算期數：<strong>${d.billing_months} 個月</strong>（合約展期 ${d.extend_months} 個月）</div>
+        <div>• 應收利息金額：<strong>$${d.interest_fee.toLocaleString()}</strong> ｜ 首期管理費：<strong>$${d.storage_fee.toLocaleString()}</strong></div>
+        <div>• 結算後新到期日：<strong>${d.new_due_date}</strong> ｜ 剩餘本金：<strong>$${d.remaining_principal.toLocaleString()}</strong></div>
+        <hr style="border:none; border-top:1px dashed #ccc; margin:8px 0;">
+        <div style="font-size:17px; color:#7a1c24;">本次實收總額：<strong>$${d.total_payable.toLocaleString()} 元</strong></div>
+      `;
+    }
+
+    async function confirmSettle() {
+      const payload = {
+        ticket_no: currentSettleTicketNo,
+        version: currentSettleVersion,
+        settle_date: document.getElementById("stDate").value,
+        action: document.getElementById("stAction").value,
+        partial_pay: document.getElementById("stPartialPay").value || 0
+      };
+      const res = await apiFetch("/api/settle/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!result.ok) { alert("結算失敗：" + result.error); return; }
+      alert("入帳完成！交易流水號：" + result.data.tx_no);
+      closeModals();
+      loadDashboard();
+    }
+
+    async function resetDemoEnvironment() {
+      if (!confirm("確定要清空所有體驗測試資料（合約、客戶、流水）並恢復為 0 / 5 筆嗎？")) return;
+      const res = await apiFetch("/api/demo/reset", { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) { alert("重設失敗：" + data.error); return; }
+      alert("體驗環境已重設完成！");
+      loadDashboard();
+    }
+
+    checkLicenseBanner();
+    if (authToken) {
+      loadDashboard();
+    } else {
+      document.getElementById("loginOverlay").style.display = "flex";
+    }
+  </script>
+</body>
+</html>
