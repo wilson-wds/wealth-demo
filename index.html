@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>民間財富管理與質押融資系統</title>
   <style>
     :root {
@@ -121,6 +122,166 @@
       #printArea, #printArea * { visibility: visible; }
       #printArea { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; }
       .no-print { display: none !important; }
+    }
+  
+    /* === 手機版自適應 RWD 樣式（自動偵測螢幕寬度切換） === */
+    @media (max-width: 768px) {
+      header {
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      header h1 {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+      .user-bar {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 12px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255,255,255,0.2);
+      }
+      #demoNoticeBar {
+        padding: 8px 14px !important;
+        font-size: 12px !important;
+      }
+      .container {
+        margin: 12px auto;
+        padding: 0 12px;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .tab-btn {
+        padding: 10px 8px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .stat-card {
+        padding: 12px;
+      }
+      .stat-card .label {
+        font-size: 12px;
+      }
+      .stat-card .value {
+        font-size: 18px;
+        margin-top: 4px;
+      }
+      .toolbar {
+        padding: 10px;
+        gap: 8px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar input.grow,
+      .toolbar input,
+      .toolbar select,
+      .toolbar button {
+        width: 100%;
+        min-height: 40px;
+        font-size: 15px;
+      }
+      .panel-card {
+        padding: 14px;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .form-group input,
+      .form-group select,
+      .form-group textarea {
+        min-height: 40px;
+        font-size: 15px;
+      }
+      .modal {
+        width: 96vw;
+        max-height: 92vh;
+        padding: 16px;
+      }
+      .modal-actions {
+        flex-direction: column-reverse;
+        gap: 8px;
+      }
+      .modal-actions button {
+        width: 100%;
+        min-height: 42px;
+      }
+      .login-card {
+        padding: 20px 18px;
+      }
+      .login-card input,
+      .login-card button {
+        min-height: 42px;
+        font-size: 16px;
+      }
+
+      /* 表格在手機上自動轉為好滑好點的直立卡片 */
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      thead {
+        display: none;
+      }
+      table {
+        background: transparent;
+        border: none;
+      }
+      tbody tr {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--primary);
+        border-radius: 8px;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      }
+      tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 7px 0;
+        border-bottom: 1px dashed #ececec;
+        font-size: 13.5px;
+        text-align: right;
+      }
+      tbody td:last-child {
+        border-bottom: none;
+        padding-top: 10px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: var(--muted);
+        text-align: left;
+        flex-shrink: 0;
+        min-width: 82px;
+      }
+      tbody td[colspan] {
+        display: block;
+        text-align: center;
+      }
+      tbody td[colspan]::before {
+        content: none;
+      }
+      tbody td:last-child button {
+        flex: 1;
+        min-height: 38px;
+      }
     }
   </style>
 </head>
@@ -624,15 +785,15 @@
         const cfClass = cf >= 0 ? "cash-pos" : "cash-neg";
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${trRow.tx_date}</td>
-          <td><small>${trRow.tx_no}</small></td>
-          <td><strong>${trRow.ticket_no}</strong> / ${trRow.customer_name}</td>
-          <td><span class="badge badge-${trRow.tx_type}">${typeMap[trRow.tx_type] || trRow.tx_type}</span></td>
-          <td>$${trRow.interest_amount.toLocaleString()}</td>
-          <td>$${trRow.storage_amount.toLocaleString()}</td>
-          <td>${trRow.principal_delta >= 0 ? "+" : "-"}$${Math.abs(trRow.principal_delta).toLocaleString()}</td>
-          <td class="${cfClass}">${cfText}</td>
-          <td><small>${trRow.operator_name}：${trRow.note || "-"}</small></td>
+          <td data-label="交易日期">${trRow.tx_date}</td>
+          <td data-label="交易流水號"><small>${trRow.tx_no}</small></td>
+          <td data-label="合約 / 客戶"><strong>${trRow.ticket_no}</strong> / ${trRow.customer_name}</td>
+          <td data-label="交易類型"><span class="badge badge-${trRow.tx_type}">${typeMap[trRow.tx_type] || trRow.tx_type}</span></td>
+          <td data-label="利息">$${trRow.interest_amount.toLocaleString()}</td>
+          <td data-label="管理費">$${trRow.storage_amount.toLocaleString()}</td>
+          <td data-label="本金變動">${trRow.principal_delta >= 0 ? "+" : "-"}$${Math.abs(trRow.principal_delta).toLocaleString()}</td>
+          <td data-label="現金流" class="${cfClass}">${cfText}</td>
+          <td data-label="經辦 / 備註"><small>${trRow.operator_name}：${trRow.note || "-"}</small></td>
         `;
         tbody.appendChild(tr);
       });
@@ -684,14 +845,14 @@
           : "";
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><span class="badge badge-${t.alert_level}">${badgeText}</span></td>
-          <td><strong>${t.ticket_no}</strong> <small style="color:#888;">(v${t.version})</small></td>
-          <td>${t.customer_name}<br><small style="color:#666">${t.phone}</small></td>
-          <td>${t.items_summary || "-"}</td>
-          <td><strong>$${t.current_principal.toLocaleString()}</strong></td>
-          <td>${(t.interest_rate * 100).toFixed(1)}% / ${(t.storage_fee_rate * 100).toFixed(1)}%</td>
-          <td>${t.due_date}</td>
-          <td style="white-space:nowrap;">
+          <td data-label="到期狀態"><span class="badge badge-${t.alert_level}">${badgeText}</span></td>
+          <td data-label="合約編號"><strong>${t.ticket_no}</strong> <small style="color:#888;">(v${t.version})</small></td>
+          <td data-label="客戶 / 電話">${t.customer_name}<br><small style="color:#666">${t.phone}</small></td>
+          <td data-label="擔保品摘要">${t.items_summary || "-"}</td>
+          <td data-label="當前本金"><strong>$${t.current_principal.toLocaleString()}</strong></td>
+          <td data-label="月費 / 管理費">${(t.interest_rate * 100).toFixed(1)}% / ${(t.storage_fee_rate * 100).toFixed(1)}%</td>
+          <td data-label="合約到期日">${t.due_date}</td>
+          <td data-label="操作" style="white-space:nowrap;">
             ${settleBtn}
             <button class="secondary" onclick="openPrintModal('${t.ticket_no}')">印憑證</button>
           </td>
@@ -751,12 +912,12 @@
         const nextVal = u.is_active === 1 ? 0 : 1;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${u.username}</strong></td>
-          <td>${u.display_name}</td>
-          <td>${roleMap[u.role] || u.role}</td>
-          <td>${activeBadge}</td>
-          <td><small>${u.last_login_at || "尚未登入"}</small></td>
-          <td><button class="secondary small" onclick="toggleUser(${u.user_id}, ${nextVal})">${btnText}</button></td>
+          <td data-label="帳號"><strong>${u.username}</strong></td>
+          <td data-label="姓名">${u.display_name}</td>
+          <td data-label="角色">${roleMap[u.role] || u.role}</td>
+          <td data-label="狀態">${activeBadge}</td>
+          <td data-label="最近登入"><small>${u.last_login_at || "尚未登入"}</small></td>
+          <td data-label="操作"><button class="secondary small" onclick="toggleUser(${u.user_id}, ${nextVal})">${btnText}</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -803,9 +964,9 @@
       (data.backups || []).forEach(b => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><strong>${b.filename}</strong></td>
-          <td>${b.size_kb} KB</td>
-          <td>${b.modified_at}</td>
+          <td data-label="備份檔案"><strong>${b.filename}</strong></td>
+          <td data-label="檔案大小">${b.size_kb} KB</td>
+          <td data-label="建立時間">${b.modified_at}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -864,15 +1025,15 @@
           : `<span class="badge badge-NORMAL">已往來 ${c.total_tickets} 件</span>`;
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td><span class="badge badge-${c.risk_level}">${riskLabel}</span></td>
-          <td>${loanBadge}</td>
-          <td>${c.national_id}</td>
-          <td><strong>${c.name}</strong></td>
-          <td>${c.phone}</td>
-          <td>${c.household_address || "-"}</td>
-          <td>${c.total_tickets} 件</td>
-          <td><strong>$${c.active_principal.toLocaleString()}</strong></td>
-          <td><button class="secondary" onclick="openCustomerDetail(${c.customer_id})">查看 / 徵信</button></td>
+          <td data-label="徵信狀態"><span class="badge badge-${c.risk_level}">${riskLabel}</span></td>
+          <td data-label="授信狀態">${loanBadge}</td>
+          <td data-label="身分證 / 統編">${c.national_id}</td>
+          <td data-label="客戶姓名"><strong>${c.name}</strong></td>
+          <td data-label="聯絡電話">${c.phone}</td>
+          <td data-label="地址">${c.household_address || "-"}</td>
+          <td data-label="累積合約">${c.total_tickets} 件</td>
+          <td data-label="執行中本金"><strong>$${c.active_principal.toLocaleString()}</strong></td>
+          <td data-label="操作"><button class="secondary" onclick="openCustomerDetail(${c.customer_id})">查看 / 徵信</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -932,11 +1093,11 @@
           const statusMap = { ACTIVE: "執行中", REDEEMED: "已清償結案", FORFEITED: "已轉擔保處分", VOID: "作廢" };
           body.innerHTML += `
             <tr>
-              <td>${t.ticket_no}</td>
-              <td>${t.pawn_date}</td>
-              <td>${t.due_date}</td>
-              <td>$${t.current_principal.toLocaleString()}</td>
-              <td>${statusMap[t.status] || t.status}</td>
+              <td data-label="合約編號">${t.ticket_no}</td>
+              <td data-label="動撥日">${t.pawn_date}</td>
+              <td data-label="到期日">${t.due_date}</td>
+              <td data-label="當前本金">$${t.current_principal.toLocaleString()}</td>
+              <td data-label="狀態">${statusMap[t.status] || t.status}</td>
             </tr>
           `;
         });
